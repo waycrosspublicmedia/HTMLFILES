@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <base href="https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@main/fnfhd/">
+<script>
+// The repo has no manifest/tutorial.json, which left the Tutorial loading forever. The list is empty, so it is answered here.
+(function(){var open=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(method,url){var a=[].slice.call(arguments);if(/manifest\/tutorial\.json/.test(String(url)))a[1]='data:application/json,'+encodeURIComponent('{"name":null,"assets":"ah","rootPath":"../","version":2,"libraryArgs":[],"libraryType":null}');return open.apply(this,a)}})();
+</script>
 	
 	<meta charset="utf-8">
 	
