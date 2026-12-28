@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Google Docs</title>
+  <link rel="icon" type="image/x-icon" href="https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://rawcdn.githack.com" crossorigin>
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #game {
+      display: block;
+      width: min(100vw, 177.778vh);
+      height: min(100vh, 56.25vw);
+      background: #000;
+      outline: none;
+      touch-action: none;
+    }
+    #loading {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 280px;
+      color: #fff;
+      font: 15px system-ui, -apple-system, sans-serif;
+      text-align: center;
+      z-index: 20;
+    }
+    #bar {
+      height: 8px;
+      margin-top: 12px;
+      border-radius: 4px;
+      background: #400;
+      overflow: hidden;
+    }
+    #fill {
+      height: 100%;
+      width: 0;
+      background: #d33;
+      transition: width 0.15s linear;
+    }
+    #ab-cloak-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 2147483647;
+      background: rgba(18, 18, 22, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      opacity: 0.65;
+    }
+    #ab-cloak-btn:hover {
+      opacity: 1;
+      background: #fff;
+      color: #111;
+    }
+  </style>
+</head>
+<body>
+  <button id="ab-cloak-btn" type="button" onclick="openInAboutBlank()">about:blank</button>
+  <canvas id="game" tabindex="-1"></canvas>
+  <div id="loading">
+    <span id="message">Loading Hurricane Outbreak...</span>
+    <div id="bar"><div id="fill"></div></div>
+  </div>
+
+  <script>
+    function openInAboutBlank() {
+      var win = window.open("about:blank", "_blank");
+      if (!win || win.closed) return;
+      var clone = document.documentElement.cloneNode(true);
+      var btn = clone.querySelector("#ab-cloak-btn");
+      if (btn) btn.remove();
+      win.document.open();
+      win.document.write("<!DOCTYPE html>\n" + clone.outerHTML);
+      win.document.close();
+    }
+
+    (function () {
+      var MIRRORS = [
+        "https://cdn.jsdelivr.net/gh/AlexBoops/hurricane-outbreak-port@main/",
+        "https://fastly.jsdelivr.net/gh/AlexBoops/hurricane-outbreak-port@main/",
+        "https://rawcdn.githack.com/AlexBoops/hurricane-outbreak-port/main/",
+        "https://raw.githubusercontent.com/AlexBoops/hurricane-outbreak-port/main/"
+      ];
+
+      var canvas = document.getElementById("game");
+      var loading = document.getElementById("loading");
+      var msgEl = document.getElementById("message");
+      var fillEl = document.getElementById("fill");
+
+      function loadScriptFromMirror(idx) {
+        if (idx >= MIRRORS.length) {
+          msgEl.textContent = "Failed to load WebBuild.loader.js across all mirrors.";
+          return;
+        }
+        var base = MIRRORS[idx];
+        var url = base + "Build/WebBuild.loader.js";
+        msgEl.textContent = "Connecting to mirror " + (idx + 1) + "/" + MIRRORS.length + "...";
+
+        fetch(url)
+          .then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.text();
+          })
+          .then(function (code) {
+            var s = document.createElement("script");
+            s.src = URL.createObjectURL(new Blob([code], { type: "application/javascript" }));
+            s.onload = function () {
+              startUnity(base, idx);
+            };
+            s.onerror = function () {
+              s.remove();
+              loadScriptFromMirror(idx + 1);
+            };
+            document.head.appendChild(s);
+          })
+          .catch(function () {
+            loadScriptFromMirror(idx + 1);
+          });
+      }
+
+      function startUnity(base, mirrorIdx) {
+        msgEl.textContent = "Loading Hurricane Outbreak...";
+        createUnityInstance(canvas, {
+          dataUrl: base + "Build/WebBuild.data.unityweb",
+          frameworkUrl: base + "Build/WebBuild.framework.js.unityweb",
+          codeUrl: base + "Build/WebBuild.wasm.unityweb",
+          streamingAssetsUrl: base + "StreamingAssets",
+          companyName: "Nostrovia, Inc",
+          productName: "Hurricane Outbreak",
+          productVersion: "2.1.5"
+        }, function (progress) {
+          fillEl.style.width = (100 * progress) + "%";
+        }).then(function (unity) {
+          window.unityInstance = unity;
+          loading.remove();
+          canvas.focus();
+        }).catch(function (error) {
+          if (mirrorIdx + 1 < MIRRORS.length) {
+            loadScriptFromMirror(mirrorIdx + 1);
+          } else {
+            msgEl.textContent = "The game could not start: " + error;
+          }
+        });
+      }
+
+      loadScriptFromMirror(0);
+    })();
+  </script>
+</body>
+</html>

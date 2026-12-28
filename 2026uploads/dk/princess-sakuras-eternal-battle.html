@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Princess Sakura's Eternal Battle</title>
+    <link rel="icon" href="data:,">
+    <style>
+  html, body {
+    margin:0; padding:0; width:100vw; height:100vh;
+    overflow:hidden; background:#000; color:#fff;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-user-select:none; user-select:none;
+    -webkit-tap-highlight-color:rgba(0,0,0,0);
+  }
+  canvas:focus { outline:none; }
+  #unity-canvas {
+    width:100vw; height:100vh; display:block;
+    position:absolute; left:0; top:0; background:#000; outline:none;
+  }
+  #loader {
+    position:fixed; inset:0; z-index:9999;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:#000; color:#fff;
+    transition:opacity .4s ease;
+  }
+  #loader .spinner {
+    width:50px; height:50px; border-radius:50%;
+    border:4px solid rgba(255,255,255,0.1);
+    border-left-color:#09f;
+    animation:spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #loader .status {
+    margin-top:16px; font-size:14px; opacity:0.85;
+    min-height:18px; text-align:center; padding:0 20px;
+  }
+  #loader .bar-wrap {
+    margin-top:20px;
+    width:260px; height:8px;
+    background:rgba(255,255,255,0.1);
+    border-radius:4px; overflow:hidden;
+  }
+  #loader .bar {
+    height:100%; width:0%; background:#09f;
+    transition:width .15s linear;
+  }
+  #loader .mb {
+    margin-top:6px; font-size:12px; opacity:0.5;
+    font-variant-numeric:tabular-nums;
+  }
+</style>
+</head>
+<body>
+    <canvas id="unity-canvas" width="960" height="540" oncontextmenu="return false" tabindex="-1"></canvas>
+    <div id="loader">
+      <div class="spinner"></div>
+      <div class="status" id="loaderStatus">Preparing…</div>
+      <div class="bar-wrap"><div class="bar" id="loaderBar"></div></div>
+      <div class="mb" id="loaderMB"></div>
+    </div>
+    <script>
+    (async () => {
+        const ZIP_URL = 'https://quizizz.com/_media/uploadedFiles/8c9f627f-3d85-41c5-86fd-ed714968b69e-v2';
+        const loader = document.getElementById('loader');
+        const status = document.getElementById('loaderStatus');
+        const bar = document.getElementById('loaderBar');
+        const detail = document.getElementById('loaderMB');
+        const canvas = document.getElementById('unity-canvas');
+        const mb = n => (n / 1048576).toFixed(1) + ' MB';
+        function progress(text, percent, extra = '') {
+            status.textContent = text;
+            bar.style.width = Math.max(0, Math.min(100, percent)) + '%';
+            detail.textContent = extra;
+        }
+        function script(url) {
+            return new Promise((resolve, reject) => {
+                const el = document.createElement('script');
+                el.src = url;
+                el.onload = resolve;
+                el.onerror = () => reject(new Error('Unable to load script: ' + url));
+                document.head.appendChild(el);
+            });
+        }
+        function plain(bytes, kind) {
+            if (kind === 'wasm') return bytes[0] === 0 && bytes[1] === 97 && bytes[2] === 115 && bytes[3] === 109;
+            const text = new TextDecoder().decode(bytes.subarray(0, 512)).trimStart();
+            if (kind === 'data') return text.startsWith('UnityWebData');
+            return /^(?:var\s|let\s|const\s|function\s|async\s|[(!;]|\/\*|\/\/|unityFramework\b|["']use strict)/.test(text);
+        }
+        let brotli;
+        async function unpack(bytes, kind) {
+            if (!bytes.length) throw new Error('Empty Unity ' + kind + ' file in ZIP');
+            if (plain(bytes, kind)) return bytes;
+            let decoded;
+            try {
+                decoded = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('br'))).arrayBuffer());
+            } catch (_) {
+                brotli ||= (await import('https://cdn.jsdelivr.net/npm/brotli-wasm@3.0.1/+esm')).default;
+                decoded = (await brotli).decompress(bytes);
+            }
+            if (!plain(decoded, kind)) throw new Error('Invalid Unity ' + kind + ' after Brotli decompression');
+            return decoded;
+        }
+        try {
+            await script('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+            progress('Downloading game…', 0);
+            const response = await fetch(ZIP_URL);
+            if (!response.ok) throw new Error('ZIP download failed: HTTP ' + response.status);
+            const total = Number(response.headers.get('Content-Length')) || 0;
+            let buffer;
+            if (response.body) {
+                const reader = response.body.getReader();
+                const chunks = [];
+                let received = 0;
+                while (true) {
+                    const {done, value} = await reader.read();
+                    if (done) break;
+                    chunks.push(value);
+                    received += value.byteLength;
+                    progress('Downloading game…', total ? received / total * 35 : 0, mb(received) + (total ? ' / ' + mb(total) : ''));
+                }
+                buffer = await new Blob(chunks).arrayBuffer();
+            } else buffer = await response.arrayBuffer();
+            progress('Opening archive…', 35);
+            const zip = await JSZip.loadAsync(buffer);
+            buffer = null;
+            const entries = Object.values(zip.files).filter(e => !e.dir);
+            function find(name) {
+                const entry = entries.find(e => e.name.toLowerCase().split('/').pop() === name.toLowerCase());
+                if (!entry) throw new Error('Missing ZIP file: ' + name);
+                return entry;
+            }
+            const prefix = '1029-web';
+            const loaderEntry = find(prefix + '.loader.js');
+            const loaderURL = URL.createObjectURL(new Blob([await loaderEntry.async('uint8array')], {type:'application/javascript'}));
+            const urls = {};
+            const builds = [['data','.data.br','application/octet-stream'], ['framework','.framework.js.br','application/javascript'], ['wasm','.wasm.br','application/wasm']];
+            for (let i = 0; i < builds.length; i++) {
+                const [kind, suffix, mime] = builds[i];
+                progress('Preparing ' + kind + '…', 38 + i * 7);
+                const bytes = await unpack(await find(prefix + suffix).async('uint8array'), kind);
+                urls[kind] = URL.createObjectURL(new Blob([bytes], {type:mime}));
+            }
+            progress('Starting Unity…', 60);
+            await script(loaderURL);
+            if (typeof createUnityInstance !== 'function') throw new Error('Unity loader did not initialize');
+            const config = {
+                arguments: [],
+                dataUrl: urls.data,
+                frameworkUrl: urls.framework,
+                codeUrl: urls.wasm,
+                streamingAssetsUrl: 'StreamingAssets',
+                companyName: 'CuriouserKate',
+                productName: "Princess Sakura's Eternal Battle",
+                productVersion: '0.1.0',
+                showBanner(message, type) {
+                    if (type === 'error') console.error(message);
+                    else if (type === 'warning') console.warn(message);
+                }
+            };
+            window.unityInstance = await createUnityInstance(canvas, config, p => progress('Loading game…', 60 + p * 39));
+            progress('Ready', 100);
+            loader.style.opacity = '0';
+            loader.style.pointerEvents = 'none';
+            setTimeout(() => loader.remove(), 500);
+            canvas.focus();
+        } catch (error) {
+            status.textContent = 'Unable to start game';
+            detail.textContent = error.message || String(error);
+            detail.style.maxWidth = '90vw';
+            detail.style.textAlign = 'center';
+            loader.querySelector('.spinner').style.animation = 'none';
+            console.error(error);
+        }
+    })();
+    </script>
+</body>
+</html>

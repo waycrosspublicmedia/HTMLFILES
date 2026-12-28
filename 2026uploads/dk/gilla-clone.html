@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Gilla WebXR</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body {
+    margin:0; padding:0; width:100vw; height:100vh;
+    overflow:hidden; background:#000; color:#fff;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-user-select:none; user-select:none;
+    -webkit-tap-highlight-color:rgba(0,0,0,0);
+  }
+  canvas:focus { outline:none; }
+
+  #loader {
+    position:fixed; inset:0; z-index:2147483647;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:#000; color:#fff;
+    transition:opacity .4s ease;
+  }
+  #loader .spinner {
+    width:50px; height:50px; border-radius:50%;
+    border:4px solid rgba(255,255,255,0.1);
+    border-left-color:#09f;
+    animation:zipSpin 1s linear infinite;
+  }
+  @keyframes zipSpin { to { transform:rotate(360deg); } }
+  #loader .status {
+    margin-top:16px; font-size:14px; opacity:0.85;
+    min-height:18px; text-align:center; padding:0 20px;
+  }
+  #loader .bar-wrap {
+    margin-top:20px;
+    width:260px; height:8px;
+    background:rgba(255,255,255,0.1);
+    border-radius:4px; overflow:hidden;
+  }
+  #loader .bar {
+    height:100%; width:0%; background:#09f;
+    transition:width .15s linear;
+  }
+  #loader .mb {
+    margin-top:6px; font-size:12px; opacity:0.5;
+    font-variant-numeric:tabular-nums;
+    max-width:90vw; text-align:center; overflow-wrap:anywhere;
+  }
+  #chatRoot, #petRoot, #chatToggle, #petToggle { display:none !important; visibility:hidden !important; pointer-events:none !important; }
+</style>
+<script>
+(() => {
+    const ignored = value => String(value?.message || value || '').includes('window.websim is unavailable');
+    for (const method of ['error', 'warn', 'log', 'info']) {
+        const original = console[method].bind(console);
+        console[method] = (...args) => {
+            if (!args.some(ignored)) original(...args);
+        };
+    }
+    window.addEventListener('unhandledrejection', event => {
+        if (ignored(event.reason)) event.preventDefault();
+    }, true);
+    window.addEventListener('error', event => {
+        if (ignored(event.error || event.message)) event.preventDefault();
+    }, true);
+})();
+</script>
+</head>
+<body>
+
+<div id="boot">
+  <div id="bootsnow" aria-hidden="true"></div>
+  <canvas id="bootCanvas" width="576" height="726"></canvas>
+  <div id="menu">
+    <button id="micBtn" class="pbtn mic"><svg viewbox="0 0 8 8" fill="currentColor"><rect x="3" y="0" width="2" height="1"/><rect x="2" y="1" width="4" height="3"/><rect x="3" y="4" width="2" height="1"/><rect x="1" y="3" width="1" height="2"/><rect x="6" y="3" width="1" height="2"/><rect x="2" y="5" width="4" height="1"/><rect x="3" y="6" width="2" height="1"/><rect x="2" y="7" width="4" height="1"/></svg><span id="micText">MIC ON</span></button>
+    <div class="meter" id="micMeter" hidden></div>
+    <button id="playBtn" class="pbtn primary" disabled><span id="playIcon"></span><span id="playText">LOADING</span></button>
+  </div>
+</div>
+<div id="touch" hidden>
+  <div id="stick"><div id="knob"></div></div>
+  <button class="tbtn" id="menuBtn"><svg viewbox="0 0 8 8" fill="currentColor"><path d="M1 1h6v1H1zM1 3h6v1H1zM1 5h6v1H1z"/></svg>MENU</button>
+  <button class="tbtn" id="jumpBtn"><svg viewbox="0 0 8 8" fill="currentColor"><path d="M3 0h2v1h1v1h1v1H5v5H3V3H1V2h1V1h1z"/></svg>JUMP</button>
+  <button class="tbtn" id="fsBtn"><svg viewbox="0 0 8 8" fill="currentColor"><path d="M0 0h3v1H1v2H0zM5 0h3v3H7V1H5zM0 5h1v2h2v1H0zM7 5h1v3H5V7h2z"/></svg>FULL</button>
+</div>
+<div id="chatRoot" hidden>
+  <button id="chatToggle" type="button" aria-expanded="false"><span class="chat-live"></span><span>CHAT</span><span class="chat-caret">⌃</span></button>
+  <section id="chatPanel" hidden aria-label="Game chat">
+    <header class="chat-head"><div class="chat-brand"><span class="chat-mark">G</span><span>ROOM CHAT<small>GILLA WORLD</small></span></div><button id="chatClose" type="button" aria-label="Close chat">×</button></header>
+    <div id="chatLog" aria-live="polite"></div>
+    <div id="chatStatus" aria-live="polite"></div>
+    <form id="chatForm"><input id="chatInput" maxlength="180" autocomplete="off" placeholder="Message the room…" aria-label="Chat message"/><button type="submit" aria-label="Send message"><span>➤</span></button></form>
+  </section>
+</div>
+<div id="petRoot" hidden>
+  <form id="petForm" hidden autocomplete="off"><input id="petInput" maxlength="12" placeholder="Pet name…" aria-label="Pet name"/><button type="submit" aria-label="Add pet"><span>➤</span></button></form>
+  <button id="petToggle" type="button"><span class="chat-live"></span><span>ADD PET</span></button>
+</div>
+<div id="dot"></div>
+<div id="monsterControls" hidden>E GRAB · R RIP · Q THROW · T TEAR</div>
+<div id="camtraMsg" hidden></div>
+
+<div id="loader"><div class="spinner"></div>
+      <div class="status" id="loaderStatus">Preparing…</div>
+      <div class="bar-wrap"><div class="bar" id="loaderBar"></div></div>
+      <div class="mb" id="loaderMB"></div>
+    </div>
+<script>
+(async function () {
+    const ZIP_URL = 'https://quizizz.com/_media/uploadedFiles/9ed71cb0-514c-423e-b733-6e9e3876c2c8-v2';
+    const ASSET_BASE = 'https://gilla-assets.invalid/assets/';
+    const root = 'be4k5s3s3qxkerj7mi72.c.websim.com/';
+    const loader = document.getElementById('loader');
+    const status = document.getElementById('loaderStatus');
+    const bar = document.getElementById('loaderBar');
+    const detail = document.getElementById('loaderMB');
+    const nativeFetch = window.fetch.bind(window);
+    const files = new Map(), urls = new Map(), sources = new Map();
+    const missingAssets = new Set();
+    const lazy = new Map();
+    const mb = n => (n / 1048576).toFixed(1) + ' MB';
+    function progress(text, n, extra = '') {
+        status.textContent = text;
+        bar.style.width = Math.min(100, Math.max(0, n)) + '%';
+        detail.textContent = extra;
+    }
+    function pathOf(value, from = '') {
+        const raw = typeof value === 'string' ? value : value?.url || value?.href;
+        if (!raw || /^(blob:|data:)/i.test(raw)) return '';
+        try {
+            const path = decodeURIComponent(new URL(raw, 'https://zip.local/' + from).pathname).replace(/^\/+/, '').toLowerCase();
+            return path.startsWith(root) ? path.slice(root.length) : path;
+        } catch (_) { return ''; }
+    }
+    function assetPath(value) {
+        const raw = typeof value === 'string' ? value : value?.url || value?.href;
+        if (!raw || /^(blob:|data:)/i.test(raw)) return null;
+        try {
+            const parsed = new URL(raw, location.href);
+            const path = decodeURIComponent(parsed.pathname).replace(/^\/+/, '').toLowerCase();
+            if (parsed.hostname === 'gillawebxr.pages.dev' || parsed.hostname === 'gilla-assets.invalid') {
+                return path.startsWith('assets/') ? path : null;
+            }
+            if (/^\.?\/?assets\//i.test(raw) || parsed.origin === location.origin) {
+                const index = path.indexOf('assets/');
+                if (index === 0 || (index > 0 && path[index - 1] === '/')) return path.slice(index);
+            }
+        } catch (_) {}
+        return null;
+    }
+    function assetKey(path) {
+        if (urls.has(path) || lazy.has(path)) return path;
+        if (path.endsWith('.gz') && (urls.has(path.slice(0, -3)) || lazy.has(path.slice(0, -3)))) return path.slice(0, -3);
+        return '';
+    }
+    function lookup(value) {
+        const asset = assetPath(value);
+        if (asset) return assetKey(asset);
+        const path = pathOf(value);
+        if (urls.has(path) && !path.startsWith('assets/')) return path;
+        const name = path.split('/').pop();
+        const matches = [...sources.keys()].filter(k => k.split('/').pop() === name);
+        return matches.length === 1 ? matches[0] : '';
+    }
+    function missing(path) {
+        if (!missingAssets.has(path)) {
+            missingAssets.add(path);
+            console.warn('[Gilla ZIP] Missing asset:', path);
+        }
+    }
+    function resolve(value) {
+        const key = lookup(value);
+        if (key && urls.has(key)) return urls.get(key);
+        const imagePath = pathOf(value);
+        if (/(?:^|\/)uploads\/image-17\.webp$/.test(imagePath)) {
+            const match = [...urls.keys()].find(k => k === 'uploads/image-17.webp' || k.endsWith('/image-17.webp'));
+            return match ? urls.get(match) : 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
+        }
+        const path = assetPath(value);
+        if (path) {
+            missing(path);
+            return 'data:application/octet-stream,';
+        }
+        return value;
+    }
+    function loadScript(url, module = false) {
+        return new Promise((ok, fail) => {
+            const s = document.createElement('script');
+            if (module) s.type = 'module';
+            s.src = url;
+            s.onload = ok;
+            s.onerror = () => fail(new Error('Script failed: ' + url));
+            document.head.appendChild(s);
+        });
+    }
+    async function downloadZip(url, label, start, span) {
+        progress('Downloading ' + label + '…', start);
+        const response = await nativeFetch(url);
+        if (!response.ok) throw new Error(label + ' ZIP HTTP ' + response.status);
+        const total = Number(response.headers.get('Content-Length')) || 0;
+        if (!response.body) return response.arrayBuffer();
+        const reader = response.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.byteLength;
+            progress('Downloading ' + label + '…', start + (total ? received / total * span : 0), mb(received) + (total ? ' / ' + mb(total) : ''));
+        }
+        return new Blob(chunks).arrayBuffer();
+    }
+
+    async function extractZip(buffer, start, span) {
+        const zip = await JSZip.loadAsync(buffer);
+        const entries = Object.values(zip.files).filter(e => !e.dir);
+        const mime = {
+            js: 'application/javascript', css: 'text/css', ico: 'image/x-icon',
+            json: 'application/json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+            webp: 'image/webp', svg: 'image/svg+xml', ogg: 'audio/ogg', wav: 'audio/wav',
+            mp3: 'audio/mpeg', mp4: 'video/mp4', webm: 'video/webm', woff2: 'font/woff2',
+            gz: 'application/gzip'
+        };
+        let count = 0;
+        for (const entry of entries) {
+            let path = entry.name.toLowerCase().replace(/^\/+/, '');
+            if (path.startsWith(root)) path = path.slice(root.length);
+            const type = mime[path.split('.').pop()] || 'application/octet-stream';
+            if (/^assets\/(cells|col|dyn)\/.*\.bin(?:\.gz)?$/.test(path)) {
+                lazy.set(path, entry);
+                count++;
+                continue;
+            }
+            const bytes = await entry.async('uint8array');
+            const blob = new Blob([bytes], { type });
+            if (urls.has(path)) URL.revokeObjectURL(urls.get(path));
+            files.set(path, blob);
+            urls.set(path, URL.createObjectURL(blob));
+            if (!path.startsWith('assets/') && /\.(js|css)$/.test(path)) sources.set(path, await blob.text());
+            count++;
+            progress('Extracting game and assets…', start + count / entries.length * span, count + ' / ' + entries.length + ' files');
+        }
+        console.info('[Gilla ZIP] Extracted', count, 'game and asset files');
+    }
+
+    async function validateAssets() {
+        const mapFile = files.get('assets/map.json');
+        if (!mapFile) throw new Error('Missing assets/map.json');
+        const meta = JSON.parse(await mapFile.text());
+        if (!meta.cells || !meta.colcells) throw new Error('map.json is missing required world metadata.');
+        const required = ['assets/ape.json', 'assets/ape.bin'];
+        const geometry = [
+            ...Object.keys(meta.cells).map(n => 'assets/cells/' + n + '.bin'),
+            ...Object.keys(meta.colcells).map(n => 'assets/col/' + n + '.bin')
+        ];
+        const absent = required.filter(path => !assetKey(path));
+        const missingGeometry = geometry.filter(path => !assetKey(path.toLowerCase() + (meta.gz ? '.gz' : '')));
+        console.info('[Gilla ZIP] Map validation:', { required, missing: absent, missingGeometry, totalGeometry: geometry.length });
+        if (absent.length) {
+            const summary = [...absent];
+            if (missingGeometry.length) summary.push(missingGeometry.length + ' / ' + geometry.length + ' map/collision chunks');
+            throw new Error('Incomplete asset ZIP: ' + summary.join(', ') + '. Check the all-in-one ZIP.');
+        }
+    }
+
+    try {
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+        if (typeof JSZip === 'undefined') throw new Error('JSZip library unavailable');
+        await extractZip(await downloadZip(ZIP_URL, 'game and assets', 0, 35), 35, 35);
+        progress('Checking map assets…', 70);
+        await validateAssets();
+        const aliases = {'three':'vendor/three.module.js','three-mesh-bvh':'vendor/three-mesh-bvh.js','three/addons/objects/Reflector.js':'vendor/reflector.js'};
+        const imports = {};
+        function specifier(spec, from) {
+            const path = aliases[spec] || (/^(\.|\/)/.test(spec) ? pathOf(spec, from) : '');
+            return sources.has(path) ? '@gilla/' + path : spec;
+        }
+        for (const [path, source] of sources) {
+            if (!path.endsWith('.js') || path === 'index.js') continue;
+            const text = source.replace(/(\b(?:from|import)\s*|\bimport\s*\(\s*)(["'])([^"'\n]+)\2/g, (all, lead, q, spec) => lead + q + specifier(spec, path) + q);
+            const blob = new Blob([text], {type:'application/javascript'});
+            urls.set(path, URL.createObjectURL(blob));
+            imports['@gilla/' + path] = urls.get(path);
+        }
+        for (const [alias, path] of Object.entries(aliases)) {
+            if (!urls.has(path)) throw new Error('Missing module: ' + path);
+            imports[alias] = urls.get(path);
+        }
+        const map = document.createElement('script');
+        map.type = 'importmap';
+        map.textContent = JSON.stringify({imports});
+        document.head.appendChild(map);
+        function installHooks() {
+            const fallbackFetch = window.fetch.bind(window);
+            window.fetch = function(input, init) {
+                const key = lookup(input);
+                if (key && lazy.has(key)) return lazy.get(key).async('uint8array').then(bytes => {
+                    const headers = {'Content-Type': key.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream', 'Content-Length': String(bytes.byteLength)};
+                    return new Response((init?.method || input?.method || 'GET').toUpperCase() === 'HEAD' ? null : bytes, {headers});
+                });
+                if (key) return nativeFetch(urls.get(key), init);
+                const path = assetPath(input);
+                if (path) {
+                    missing(path);
+                    return Promise.resolve(new Response('Missing ZIP asset: ' + path, { status: 404 }));
+                }
+                return fallbackFetch(input, init);
+            };
+            const open = window.XMLHttpRequest.prototype.open;
+            window.XMLHttpRequest.prototype.open = function(method, url, ...args) {
+                return open.call(this, method, resolve(url), ...args);
+            };
+        }
+        for (const proto of [HTMLImageElement.prototype, HTMLMediaElement.prototype, HTMLSourceElement.prototype, HTMLScriptElement.prototype]) {
+            const descriptor = Object.getOwnPropertyDescriptor(proto, 'src');
+            if (descriptor?.set) Object.defineProperty(proto, 'src', { ...descriptor, set(value) { descriptor.set.call(this, resolve(value)); } });
+        }
+        const set = Element.prototype.setAttribute;
+        Element.prototype.setAttribute = function(name, value) {
+            return set.call(this, name, /^(src|href)$/i.test(name) && /^(IMG|AUDIO|VIDEO|SOURCE|SCRIPT|LINK)$/.test(this.tagName) ? resolve(value) : value);
+        };
+        const WorkerOriginal = window.Worker;
+        if (WorkerOriginal) {
+            window.Worker = class extends WorkerOriginal {
+                constructor(url, options) { super(resolve(url), options); }
+            };
+        }
+        const style = document.createElement('style');
+        style.textContent = sources.get('style.css').replace(/url\(\s*(['"]?)([^)'"\s]+)\1\s*\)/g, (all,q,url) => 'url("' + resolve(url) + '")');
+        document.head.insertBefore(style, document.querySelector('style'));
+        if (urls.has('favicon.ico') && files.get('favicon.ico').size) document.querySelector('link[rel=icon]').href = urls.get('favicon.ico');
+        progress('Loading game…', 75);
+        window.__WEBSIM_DATA__ = {home:false,hostOrigin:'https://websim.com',apiOrigin:'https://api.websim.com',isTopLevelFrame:false,project_id:'be4k5s3s3qxkerj7mi72',project_version:96,route:{type:'project',id:'be4k5s3s3qxkerj7mi72',version:96},baseUrl:'https://websim.com/p/be4k5s3s3qxkerj7mi72'};
+        if (!urls.has('index.js')) throw new Error('Missing bundled WebSim SDK: index.js');
+        try { await loadScript(urls.get('index.js')); }
+        catch (e) { console.warn('[Gilla] WebSim SDK unavailable:', e); }
+        installHooks();
+        window.GILLA_ASSET_BASE = ASSET_BASE;
+        for (const [i, path] of ['config.js','bootsnow.js','boot.js','game.js'].entries()) {
+            if (!urls.has(path)) throw new Error('Missing ' + path);
+            progress('Loading ' + path + '…', 76 + i * 6);
+            await loadScript(urls.get(path), path === 'game.js');
+            if (path === 'config.js') window.GILLA_ASSET_BASE = ASSET_BASE;
+        }
+        progress('Ready', 100);
+        loader.style.opacity = '0';
+        loader.style.pointerEvents = 'none';
+        setTimeout(() => loader.remove(), 500);
+    } catch (error) {
+        status.textContent = 'Unable to start game';
+        detail.textContent = error.message || String(error);
+        loader.querySelector('.spinner').style.animation = 'none';
+        console.error('[Gilla]', error);
+    }
+})();
+</script>
+</body>
+</html>

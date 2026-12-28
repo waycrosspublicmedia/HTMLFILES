@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <base href="https://cdn.jsdelivr.net/gh/vc6n/baldi-mods@main/baldi2cracked/">
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Unity WebGL Player | Baldi's Basics in Education and Learning</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+    <script crossorigin="anonymous" src="TemplateData/UnityProgress.js"></script>
+    <script crossorigin="anonymous" src="Build/UnityLoader.js"></script>
+
+  </head>
+
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: black;
+    }
+
+    .webgl-content {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    #gameContainer {
+        width: 100vw !important;
+        height: 100vh !important;
+        position: fixed;
+        top: 0;
+        left: 0;
+    }
+
+    #gameContainer canvas {
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    .footer {
+        display: none !important;
+    }
+</style>
+
+  <body>
+    <div class="webgl-content">
+      <div id="gameContainer"></div>
+      <div class="footer">
+        <div class="webgl-logo"></div>
+        <div class="fullscreen" onclick="gameInstance.SetFullscreen(1)"></div>
+        <div class="title">Baldi's Basics in Education and Learning</div>
+      </div>
+    </div>
+
+<script>
+window.addEventListener("error", function (e) {
+    console.error("DETAILED ERROR:", {
+        message: e.message,
+        filename: e.filename,
+        line: e.lineno,
+        column: e.colno,
+        error: e.error
+    });
+});
+
+window.addEventListener("unhandledrejection", function (e) {
+    console.error("PROMISE ERROR:", e.reason);
+});
+</script>
+
+ <script>
+(async () => {
+    try {
+        const base = document.baseURI;
+
+        const [response1, response2] = await Promise.all([
+            fetch(new URL("Build/baldi1221.data.unityweb.part1", base)),
+            fetch(new URL("Build/baldi1221.data.unityweb.part2", base))
+        ]);
+
+        if (!response1.ok || !response2.ok) {
+            throw new Error("Failed to download one or both data parts.");
+        }
+
+        const part1 = await response1.arrayBuffer();
+        const part2 = await response2.arrayBuffer();
+
+        const dataBlob = new Blob(
+            [part1, part2],
+            { type: "application/octet-stream" }
+        );
+const rawData = new Uint8Array(await dataBlob.arrayBuffer());
+
+console.log("Combined compressed size:", rawData.length);
+console.log("Part 1 bytes:", part1.byteLength);
+console.log("Part 2 bytes:", part2.byteLength);
+console.log("Combined bytes:", part1.byteLength + part2.byteLength);
+
+const header = new DataView(part1);
+console.log("Unity header size:", header.getUint32(16, true));
+
+const decodedData = UnityLoader.Compression.decompress(rawData);
+
+console.log("Decompressed size:", decodedData.length);
+console.log(
+    "Unity data header:",
+    String.fromCharCode(...decodedData.slice(0, 16))
+);
+console.log(
+    "First 20 bytes:",
+    Array.from(decodedData.slice(0, 20))
+);
+        const dataURL = URL.createObjectURL(dataBlob);
+
+const bytes = new Uint8Array(await dataBlob.arrayBuffer());
+const view = new DataView(bytes.buffer);
+
+const headerSize = view.getUint32(16, true);
+
+console.log("Header size:", headerSize);
+
+let position = 20;
+let count = 0;
+
+while (position < headerSize) {
+    if (position + 12 > headerSize) {
+        console.error("Incomplete directory entry:", position);
+        break;
+    }
+
+    const offset = view.getUint32(position, true);
+    const size = view.getUint32(position + 4, true);
+    const pathLength = view.getUint32(position + 8, true);
+
+    position += 12;
+
+    if (pathLength === 0 || position + pathLength > headerSize) {
+        console.error("Invalid entry:", {
+            count, offset, size, pathLength, position
+        });
+        break;
+    }
+
+    const path = new TextDecoder().decode(
+        bytes.subarray(position, position + pathLength)
+    );
+
+    position += pathLength;
+    count++;
+
+    console.log({ count, path, offset, size });
+}
+
+console.log("Total entries:", count);
+console.log("Directory position:", position);
+console.log("Expected directory end:", headerSize);
+console.log("Total data size:", bytes.length);
+
+        const jsonURL = new URL("Build/baldi1221.json", base).href;
+
+        UnityLoader.instantiate("gameContainer", jsonURL, {
+            onProgress: UnityProgress,
+Module: {
+    dataUrl: dataURL,
+
+    resolveBuildUrl: function(url) {
+        if (url.startsWith("blob:")) {
+            return url;
+        }
+
+        return new URL(url, jsonURL).href;
+    }
+}
+        });
+
+    } catch (error) {
+        console.error("Game loading failed:", error);
+    }
+})();
+</script>
+
+  </body>
+</html>
