@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/stickman-fighto/"><script>(()=>{const f=window.fetch;window.fetch=(u,o)=>{const s=String(u&&u.url||u);return /\/(dispatch|job)worker\.js/.test(s)&&!/scripts\//.test(s)?f(s.replace(/\/(dispatch|job)worker\.js/,'/scripts/$1worker.js'),o):f(u,o)}})()</script>
+    <base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/stickman-fighto/"><script>(()=>{const f=window.fetch,B=document.baseURI;window.fetch=(u,o)=>{let s=String(u&&u.url||u),m=/^https?:\/\/[^\/]*https?:?\/\/[^\/]+\/(.*)$/.exec(s);if(m)s=B+m[1];m=/\/((?:dispatch|job)worker\.js)/.exec(s);if(m)s=B+'scripts/'+m[1];return s===String(u&&u.url||u)?f(u,o):f(s,o)}})()</script>
 <meta charset="UTF-8">
 <title>Stickman Fight Ragdoll</title>
 
