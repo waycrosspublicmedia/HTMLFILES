@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="https://cdn.jsdelivr.net/gh/waycrosspublicmedia/cartoongames@main/replay-rush/">
+<meta name="referrer" content="no-referrer">
+<title>Phineas and Ferb: Replay Rush</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data: blob:; img-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data: blob:; style-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com 'unsafe-inline'; media-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com blob: data:; font-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data:; worker-src blob: https://cdn.jsdelivr.net; form-action 'none'">
+<style>body,html{margin:0;overflow:hidden;background:black;width:100%;height:100%}</style>
+<script>
+// A game can draw cross-origin images from its asset host only in CORS mode.
+(() => {
+  const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype,"src",{...d,set(value){
+    if (value && !/^(blob:|data:)/.test(value)) this.crossOrigin="anonymous";
+    d.set.call(this,value);
+  }});
+})();
+</script>
+	<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+	<meta charset="utf-8">
+	<meta name="apple-mobile-web-app-title" content="Phineas and Ferb: Replay Rush">
+	<meta name="robots" content="noindex,nofollow" />
+	<meta name="apple-mobile-web-app-capable" content="yes" />
+	<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+	<meta name="viewport" content="minimal-ui, initial-scale=1, maximum-scale=1, width=device-width, user-scalable=no">
+	<meta name="format-detection" content="telephone=no">
+	<meta name="HandheldFriendly" content="true" />
+	<meta name="msapplication-TileColor" content="#000000">
+	<meta name="msapplication-TileImage" content="icons/favicon.png">
+        <style>
+            html,body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+            #openfl-content { background: #000000; width: 100%; height: 100%; }
+			@font-face {
+				font-family: 'media/fonts/meloche_rg.ttf';
+				src: url('media/fonts/meloche_rg.eot');
+				src: url('media/fonts/meloche_rg.eot?#iefix') format('embedded-opentype'),
+				url('media/fonts/meloche_rg.svg#my-font-family') format('svg'),
+				url('media/fonts/meloche_rg.woff') format('woff'),
+				url('media/fonts/meloche_rg.ttf') format('truetype');
+				font-weight: normal;
+				font-style: normal;
+			}
+        </style>
+    <script type="text/javascript" src="./js/lib/soundjs.min.js"></script>
+	<script type="text/javascript" src="./js/game.min.js"></script>
+	<script>
+		window.addEventListener ("touchmove", function (event) { event.preventDefault (); }, false);
+		if (typeof window.devicePixelRatio != 'undefined' && window.devicePixelRatio > 2) {
+			var meta = document.getElementById ("viewport");
+			meta.setAttribute ('content', 'width=device-width, initial-scale=' + (2 / window.devicePixelRatio) + ', user-scalable=no');
+		}
+	</script>
+</head>
+<body ondragstart="return false;" ondrop="return false;">
+	<span style="font-family: 'media/fonts/meloche_rg.ttf'"> </span>
+	   <div id="openfl-content"></div>
+	<div id="ios7">
+		<div id="box">
+			<div id="message">
+				<img src="media/images/ios7fix/ios7-close-button.png" width="20" height="20" alt="Close Button" id="close-button">
+				<img src="media/images/icons/apple-icon-114x114.png" width="60" height="60" alt="Galactic Rescue Icon" id="icon">
+				<img src="media/images/ios7fix/ios7-add-to-home-screen.png" width="60" height="60" alt="Add To Home Screen Button" id="add-button">
+				Tap <img src="media/images/ios7fix/ios7-options-button.png" width="19" height="26" alt="iOS 7 Options Button" id="options-button"> and then<br />
+				<strong>Add to Home Screen</strong><br />
+				for the best play experience.
+			</div>
+		</div>
+		<center><img src="media/images/ios7fix/ios7-arrow.png" width="16" height="18" alt="Arrow"></center>
+	</div>
+    <script type="text/javascript">
+        if (!window.console || !window.console.log) console = {log: function() {}, error: function() {}};
+    </script>
+        <script type="text/javascript">
+			function checkIos7()
+			{
+				var device = false;
+				var osVer = false;
+				if (navigator.userAgent.indexOf("iPod") != -1
+				|| navigator.userAgent.indexOf("iPhone") != -1
+				|| navigator.userAgent.indexOf("iPad") != -1)
+				device = true;
+				var regex = /OS 7_\d+/;
+				if ( regex.test(navigator.userAgent)) {
+					osVer = true;
+				}
+				if (device && osVer) {
+					return true;
+				}
+				return false;
+			}
+			window.onresize =  function (){
+				if(!checkIos7()){
+					var a = document.getElementById("openfl-content");
+					a.style.height = window.innerHeight + "px";
+					scrollTo(0,0);
+				}
+			};
+			window.onorientationchange = function(){
+				scrollTo(0,0);
+			}
+			function isCanvasSupported(){
+                var elem = document.createElement('canvas');
+                return !!(elem.getContext && elem.getContext('2d'));
+            }
+            function gameStart(){
+                if(isCanvasSupported()){
+					if(window.navigator.cookieEnabled == true){
+						runGame(typeof window != "undefined" ? window : exports);
+						openfl.embed ("openfl-content", 750, 500, "000000");
+					}else{
+						var a = document.getElementById("openfl-content");
+						a.innerHTML = "<img src='media/images/localized/cookies.jpg' style='width:100%; height:100%' />";
+					}
+                }
+                else{
+                    var a = document.getElementById("openfl-content");
+                    a.innerHTML = "<img src='media/images/localized/unsupported.jpg' style='width:100%; height:100%' />";
+                }
+            }
+        </script>
+	
+<script>
+// Retired analytics are not needed to play.
+window.DIBIGameTracking = function(){};
+gameStart();</script></body>
+</html>

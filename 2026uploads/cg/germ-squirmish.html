@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="https://cdn.jsdelivr.net/gh/waycrosspublicmedia/cartoongames@main/germ-squirmish/">
+<meta name="referrer" content="no-referrer">
+<title>The Loud House: Germ Squirmish</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data: blob:; img-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data: blob:; style-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com 'unsafe-inline'; media-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com blob: data:; font-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data:; worker-src blob: https://cdn.jsdelivr.net; form-action 'none'">
+<style>body,html{margin:0;overflow:hidden;background:black;width:100%;height:100%}</style>
+<script>
+// A game can draw cross-origin images from its asset host only in CORS mode.
+(() => {
+  const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype,"src",{...d,set(value){
+    if (value && !/^(blob:|data:)/.test(value)) this.crossOrigin="anonymous";
+    d.set.call(this,value);
+  }});
+})();
+</script>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow" />
+<script src="scripts/jsembed.js"></script>
+<script type="text/javascript">			
+			// Parameters configure jsembed itself.
+			var params = {
+				//base: "/games/data/spongebob/spongebob-bikini-bottom-bop-em/html5/", // base url of all content. Defaults ""
+				base: "",
+			 	api: "flambe", // supported custom apis are defined in jsembed. Defaults none.
+			 	autoscale: "true", // update window.canvasScale on window resize? Defaults true.
+			 	indexroot: "true", // use index url as path root? If false, uses domain root instead. Defaults false (uses domain root).
+			 	libs: ["flambe.js"] // array of libs to embed before trying to launch app. Defaults []
+			}			
+			// Attributes will be set on the embed target for use by the app. "base" will be set as well.
+			var attr = {					
+			};
+			jsembed.embed("flambe.js", "embedtarget", "960", "560", params, attr);
+		</script>
+</head>
+<body style="padding: 0; margin: 0; background-color: black">
+<div id="embedtarget"></div>
+</body>
+</html>

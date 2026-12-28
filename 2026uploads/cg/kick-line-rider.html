@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><base href="https://cdn.jsdelivr.net/gh/waycrosspublicmedia/cartoongames@main/kick-line-rider/">
+<meta name="referrer" content="no-referrer">
+<title>Kick Buttowski Line Rider</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body,ruffle-player{margin:0;width:100%;height:100%;overflow:hidden;display:block;background:black;color:white}</style>
+<script src="https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.2.0-nightly.2025.10.2/ruffle.min.js"></script></head><body>
+<script>
+(async () => {
+  const player = window.RufflePlayer.newest().createPlayer();
+  document.body.appendChild(player);
+  const base = document.baseURI;
+  await player.ruffle().load({
+    url: new URL("kbu_spl_act_linerider.swf",base).href, base, autoplay:"on", unmuteOverlay:"visible",
+    parameters:{"apiUrl": base+"MinigameAPI_2_2_DEV_ONLY_DO_NOT_PUBLISH.swf", "apiConfigUrl": base+"minigameAPIConfig.xml", "gameConfigUrl": base+"654.xml"}, allowScriptAccess:false, openUrlMode:"deny",
+    urlRewriteRules:[[ /^https?:\/\/(a\.dolimg\.com|disney\.go\.com)\/(.*)$/,base+"_support/$1/$2" ]]
+  });
+})().catch(err => { document.body.textContent = "Could not start Ruffle. " + err.message; });
+</script></body></html>

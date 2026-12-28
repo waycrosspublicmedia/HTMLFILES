@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+<base href="https://cdn.jsdelivr.net/gh/waycrosspublicmedia/cartoongames@main/krabby-patty-crisis/">
+<meta name="referrer" content="no-referrer">
+<title>Krabby Patty Crisis</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data: blob:; img-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data: blob:; style-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com 'unsafe-inline'; media-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com blob: data:; font-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data:; worker-src blob: https://cdn.jsdelivr.net; form-action 'none'">
+<style>body,html{margin:0;overflow:hidden;background:black;width:100%;height:100%}</style>
+<script>
+// A game can draw cross-origin images from its asset host only in CORS mode.
+(() => {
+  const media = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "src");
+  Object.defineProperty(HTMLMediaElement.prototype,"src",{...media,set(url){
+    this.crossOrigin="anonymous";
+    media.set.call(this,url);
+  }});
+  const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype,"src",{...d,set(value){
+    if (value && !/^(blob:|data:)/.test(value)) this.crossOrigin="anonymous";
+    d.set.call(this,value);
+  }});
+})();
+</script>
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="format-detection" content="telephone=no">
+  <style>
+    body,html {
+      text-align: center;
+      margin:0px;
+      padding:0px;
+      width:100%;
+      height:100%;
+    }
+  </style>  
+</head>
+<body>
+  <div id="content">
+    <div id="embedTarget">        
+      <script type="text/javascript" src="_support/www.nick.com/nick-assets/games/jsembed/jsembed.js"></script>
+      <script type="text/javascript">
+      // Get folder name for base 
+      var x = window.location.pathname;
+      var foldername = x.substring(0, x.indexOf('index.html'));
+      // Parameters configure jsembed itself.
+      var params = {
+        base: "", indexroot: "true",
+        api: "flambe",
+		scaletype: "fillto",
+        autoscale: "true",
+        libs: ["flambe.js"]
+      };
+      jsembed.embed("flambe.js", "embedTarget", "960", "560", params, {});
+      </script>   
+    </div>    
+  </div>
+</body>
+<script language="JavaScript">
+	function trackFlashEvent(gameTitle,gameEvent,playEvent){
+   window.alert('tracking:' + gameTitle + gameEvent + playEvent);
+}
+</script>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="https://cdn.jsdelivr.net/gh/waycrosspublicmedia/cartoongames@main/haywire-harvest/">
+<meta name="referrer" content="no-referrer">
+<title>Big City Greens: Haywire Harvest</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data: blob:; img-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data: blob:; style-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com 'unsafe-inline'; media-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com blob: data:; font-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data:; worker-src blob: https://cdn.jsdelivr.net; form-action 'none'">
+<style>body,html{margin:0;overflow:hidden;background:black;width:100%;height:100%}</style>
+<script>
+// A game can draw cross-origin images from its asset host only in CORS mode.
+(() => {
+  const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype,"src",{...d,set(value){
+    if (value && !/^(blob:|data:)/.test(value)) this.crossOrigin="anonymous";
+    d.set.call(this,value);
+  }});
+})();
+</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <script type="text/javascript" src="_support/cdn1.edgedatg.com/tml/apps/dnow/games/framework/latest/dsny-framework/minified/disneyJs.min.js"></script>
+    <script>
+        function callExternalAnalytics(pName) {
+            if (DisneyJS && DisneyJS.nativeCall) {
+                console.trace("Analytics: " + pName);
+                DisneyJS.nativeCall(
+                    {
+                        msg: "sendGameEvent",
+                        payload: {eventType: "event34",subgameName: pName,
+                        networkAttribution: "dnw", showName: "BigCityGreens"} 
+                    });
+            }
+        }
+    </script>
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div id="content" style="overflow: hidden; width: 100%; height: 100%;"></div>
+<script type="module">
+try {
+  const pieces = await Promise.all([1,2].map(async i => {
+    const res = await fetch(new URL('main.js.part'+i,document.baseURI));
+    if (!res.ok) throw Error('Missing script part '+i);
+    return res.arrayBuffer();
+  }));
+  const source = new Blob(pieces,{type:'text/javascript'});
+  if (crypto.subtle) {
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',await source.arrayBuffer()));
+    if (Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')!=='379ea42f1af8a4bbdec0b48daf06ddfc134fd6f45492b1fada18c2f1d3537cd2') throw Error('Damaged download');
+  }
+  const script = document.createElement('script');
+  script.src = URL.createObjectURL(source);
+  await new Promise((ok,fail)=>{script.onload=ok;script.onerror=()=>fail(Error('Script blocked'));document.head.appendChild(script)});
+  URL.revokeObjectURL(script.src);
+} catch(e) { document.body.style.color='white'; document.body.textContent='Cannot load game. '+e.message; }
+</script></body>
+</html>

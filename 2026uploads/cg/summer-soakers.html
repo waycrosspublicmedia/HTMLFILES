@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base href="https://cdn.jsdelivr.net/gh/waycrosspublicmedia/cartoongames@main/summer-soakers/">
+<meta name="referrer" content="no-referrer">
+<title>Phineas and Ferb: Summer Soakers</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data: blob:; img-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data: blob:; style-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com 'unsafe-inline'; media-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com blob: data:; font-src https://cdn.jsdelivr.net https://*.jsdelivr.net https://raw.githack.com https://raw.githubusercontent.com data:; worker-src blob: https://cdn.jsdelivr.net; form-action 'none'">
+<style>body,html{margin:0;overflow:hidden;background:black;width:100%;height:100%}</style>
+<script>
+// A game can draw cross-origin images from its asset host only in CORS mode.
+(() => {
+  const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype,"src",{...d,set(value){
+    if (value && !/^(blob:|data:)/.test(value)) this.crossOrigin="anonymous";
+    d.set.call(this,value);
+  }});
+})();
+</script>
+<meta http-equiv="X-UA-Compatible" content="IE=IE9">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="robots" content="noindex, nofollow" />
+<link rel="stylesheet" href="tge.css" type="text/css" media="screen">
+<script type="text/javascript" src="nap7/CocoonJS.js"></script>
+<script type="text/javascript" src="nap7/CocoonJS_App.js"></script>
+<script type="text/javascript" src="nap7/CocoonJS_App_ForCocoonJS.js"></script>
+<script type="text/javascript" src="nap7/GameApis.js"></script>
+<meta name="viewport" content="initial-scale=1, maximum-scale=1, user-scalable=no, minimal-ui" />
+<meta name="viewport" content="initial-scale=1, maximum-scale=1 user-scalable=no, minimal-ui" />
+<script type="text/javascript" src="js/tge.min.js"></script>
+<script type="text/javascript" src="js/game.min.js"></script>
+</head>
+<body>
+<div id="wrong_orientation" style="display:none;"><img src="reorient-message.jpg"></div>
+<div id="viewporter" align="center" width="100%">
+<div id="game_canvas" style="position:relative; width:960px; height:536px;"></div>
+</div>
+</body>
+</html>
