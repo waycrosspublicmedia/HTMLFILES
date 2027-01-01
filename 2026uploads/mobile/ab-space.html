@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<base href="https://cdn.jsdelivr.net/gh/waycrosspublicmedia/mobilegames@main/ab-space/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="icon" href="data:,">
+<link rel="preload" href="splash.jpg" as="image" fetchpriority="high">
+<title>Space web player</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #10201c; color: #eef4ee; font: 16px/1.5 system-ui, sans-serif; overflow: hidden; }
+  body { display: grid; place-items: center; }
+  #canvas { background: #000; touch-action: none; outline: none; user-select: none; -webkit-user-select: none; }
+  body.playing #start { display: none; }
+  /* The game's own title picture is shown while it downloads. */
+  #start { position: fixed; inset: 0; display: grid; place-items: center; background: #000; }
+  #boot { position: relative; overflow: hidden; background: #000; }
+  #boot img { position: absolute; left: 50%; transform: translateX(-50%); }
+  #load { position: absolute; left: 50%; transform: translateX(-50%); color: #fff; font-weight: 600; line-height: 1.15; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+  #track { height: .5em; margin-bottom: .25em; border-radius: .25em; overflow: hidden; background: #000a; box-shadow: 0 0 0 1px #fffa; }
+  #bar { width: 0; height: 100%; border-radius: inherit; background: #8fd400; }
+  body.failed #boot { display: none; }
+  button { font: inherit; font-weight: 700; color: #38230e; background: #ffd324; border: 0; border-radius: .5rem; padding: .5rem .9rem; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #gear { position: fixed; top: max(.75rem, env(safe-area-inset-top)); left: max(.75rem, env(safe-area-inset-left)); }
+  dialog { width: min(26rem, calc(100vw - 2rem)); box-sizing: border-box; padding: 1.5rem; color: #fff; background: #176857; border: 3px solid #ffd324; border-radius: .9rem; }
+  dialog::backdrop { background: #052c32bb; }
+  h2 { margin: 0 0 .75rem; color: #ffd324; }
+  label { display: flex; align-items: center; gap: .75rem; padding: .6rem 0; font-size: 1.1rem; cursor: pointer; }
+  input { width: 1.4rem; height: 1.4rem; margin: 0; accent-color: #ffd324; }
+  dialog p { margin: .5rem 0 1rem; font-size: .85rem; color: #d7eee4; }
+  #status { max-width: 30rem; padding: 1.5rem; color: #ffc845; overflow-wrap: anywhere; }
+  #status:empty { display: none; }
+</style>
+</head>
+<body>
+<main id="start">
+  <div id="boot"><img id="title" src="splash.jpg" alt="">
+    <div id="load"><div id="track" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div><div id="amount">Downloading&hellip;</div></div>
+  </div>
+  <div id="status" role="alert"></div>
+</main>
+<canvas id="canvas" tabindex="0" width="1024" height="768"></canvas>
+<button id="gear" hidden>Settings</button>
+<dialog id="settings" aria-labelledby="settings-title">
+  <form method="dialog">
+    <h2 id="settings-title">Settings</h2>
+    <label><input id="unlock" type="checkbox">Unlock all levels</label>
+    <label><input id="original" type="checkbox">Original 4:3 view</label>
+    <p>Unlocking keeps your earned stars and scores. The original view shows the tablet picture with bars around it instead of filling the screen.</p>
+    <button>Done</button>
+  </form>
+</dialog>
+<script id="parts">(()=>{const L={"engine.wasm":["engine.wasm",2701844,1,1,"09b0ab07","application/wasm"],"game.data":["game.data",128157655,1,4,"294bd76b","application/octet-stream"]},F=window.fetch.bind(window),B=new URL('.',document.baseURI).href;
+const part=async(n,i,v)=>{for(let k=0;;k++)try{const r=await F(B+'d/'+n+'.'+i+'.bin?v='+v);if(!r.ok)throw Error('cannot load '+n+' part '+i);return new Uint8Array(await r.arrayBuffer())}catch(e){if(k>3)throw e;await new Promise(y=>setTimeout(y,500*(k+1)))}};
+window.fetch=(u,o)=>{const a=new URL(u&&u.url||u,document.baseURI).href.split(/[?#]/)[0],f=a.startsWith(B)&&L[decodeURI(a.slice(B.length))];if(!f)return F(u,o);
+const[n,size,gz,c,v,type]=f,get=i=>{const p=part(n,i,v);p.catch(()=>{});return p};
+const q=[get(1)];if(c>1)q.push(get(2));let i=0;let s=new ReadableStream({async pull(t){if(i==c)return t.close();const p=q[i];q[i]=null;if(++i+1<c)q.push(get(i+2));t.enqueue(await p)}},{highWaterMark:0});
+if(gz)s=s.pipeThrough(new DecompressionStream('gzip'));return Promise.resolve(new Response(s,{headers:{'content-type':type,'content-length':size}}))}})()</script>
+<script id="saves">for(const f of['open','deleteDatabase']){const o=IDBFactory.prototype[f];IDBFactory.prototype[f]=function(n,...a){return o.call(this,'angry-birds-space'+n,...a)}}</script>
+<script>
+var Module;
+(() => {      // private names: engine.js is a plain script with globals of its own (run, FS, ...)
+const $ = id => document.getElementById(id), canvas = $('canvas'), W = 1024, H = 768, KEY = 'space:web-settings';
+let runtimeReady;
+const ready = new Promise(r => runtimeReady = r);
+const say = t => $('status').textContent = t;
+
+Module = {
+  canvas,
+  locateFile: p => p,
+  onRuntimeInitialized: () => runtimeReady(),
+  onGameError(text) { document.body.classList.remove('playing'); document.body.classList.add('failed'); say(text); },
+  onAbort(why) { Module.onGameError('The game stopped: ' + why); },
+  setFullscreen(on) { if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); },
+};
+
+const settings = { original: false, unlock: false };
+try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; settings.original = !!s.original; settings.unlock = !!s.unlock; } catch {}
+
+// The game keeps its tablet scale (768 high, or 1024 wide on a tall window) and shows more to the sides,
+// so nothing is stretched. "Original" keeps the tablet's 4:3 shape with bars around it.
+function sizes() {
+  const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), ratio = w / h, d = devicePixelRatio || 1;
+  const wide = ratio >= W / H, gw = settings.original || !wide ? W : Math.round(H * ratio), gh = settings.original || wide ? H : Math.round(W / ratio);
+  const s = Math.min(w / gw, h / gh), cw = settings.original ? Math.floor(gw * s) : w, ch = settings.original ? Math.floor(gh * s) : h;
+  return { cw, ch, args: [gw, gh, Math.max(1, Math.round(cw * d)), Math.max(1, Math.round(ch * d))] };
+}
+function fit(call) {
+  const { cw, ch, args } = sizes(), style = () => { canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px'; };
+  style();
+  const result = Module.ccall(call, 'number', ['number', 'number', 'number', 'number'], args);
+  style();                                   // SDL may set the canvas's style to its pixel size
+  return result;
+}
+// The title picture is as high as the window. On a narrow window it is smaller, so its words are not cut off.
+// The download bar is under the picture if there is room, else over its lower edge.
+function placeLogo() {
+  const { cw, ch } = sizes(), h = Math.min(ch, cw / 1.5), under = (ch - h) / 2, size = Math.max(11, h * 0.026);
+  $('boot').style.width = cw + 'px'; $('boot').style.height = ch + 'px';
+  Object.assign($('title').style, { top: under + 'px', height: h + 'px' });
+  Object.assign($('load').style, { top: (under > size * 3 ? under + h + size * 0.7 : ch - size * 2.9) + 'px', width: Math.max(150, h * 0.39) + 'px', fontSize: size + 'px' });
+}
+placeLogo();
+const command = line => Module.ccall('ab_command', null, ['string'], [line]);
+let running = false;
+addEventListener('resize', () => { placeLogo(); if (running) fit('ab_resize'); });
+
+// game.data (made by pack_game.py): list length, list of [path, size], then the files. Each file in the
+// engine's memory file system is a view of this one buffer, so nothing is copied or unpacked.
+async function loadGame() {
+  const r = await fetch('game.data');
+  if (!r.ok) throw new Error('game.data is missing. Run pack_game.py with your .apk.');
+  const total = r.headers.get('Content-Encoding') ? 0 : +r.headers.get('Content-Length');
+  if (!total || !r.body) return r.arrayBuffer();         // size unknown: the text stays "Downloading"
+  const data = new Uint8Array(total), reader = r.body.getReader(), mb = n => (n * 0.3809 / 1e6).toFixed(1);
+  let got = 0, shown = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (value) { data.set(value, got); got += value.length; }
+    if (!done && performance.now() - shown < 50) continue;
+    shown = performance.now();
+    const percent = Math.floor(got / total * 100);
+    $('bar').style.width = got / total * 100 + '%';
+    $('track').setAttribute('aria-valuenow', percent);
+    $('amount').textContent = `${mb(got)} of ${mb(total)} MB (${percent}%)`;
+    if (done) break;
+  }
+  if (got !== total) throw new Error('The download stopped early. Reload the page to try again.');
+  return data.buffer;
+}
+function addFiles(FS, buf) {
+  const start = 4 + new DataView(buf).getUint32(0, true), dirs = new Set();
+  let at = start;
+  for (const [name, size] of JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, start - 4)))) {
+    const path = '/game/data/' + name, dir = path.slice(0, path.lastIndexOf('/'));
+    if (!dirs.has(dir)) { FS.mkdirTree(dir); dirs.add(dir); }
+    FS.writeFile(path, new Uint8Array(buf, at, size), { canOwn: true });
+    at += size;
+  }
+  if (at !== buf.byteLength) throw new Error('game.data is incomplete.');
+}
+
+async function run() {
+  try {
+    const [buf] = await Promise.all([loadGame(), ready]), FS = Module.FS;
+    $('amount').textContent = 'Starting\u2026';
+    addFiles(FS, buf);
+    FS.mkdir('/save');
+    FS.mount(Module.IDBFS, { autoPersist: true }, '/save');
+    await new Promise((ok, no) => FS.syncfs(true, e => e ? no(e) : ok()));
+    if (fit('ab_start') !== 0) return;
+    running = true;
+    applyUnlock();
+    canvas.focus();
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('playing')));   // the game's first logo is on the canvas by now
+  } catch (e) { Module.onGameError('Could not start: ' + (e.message || e)); }
+}
+
+const applyUnlock = () => command(`lua webUnlockAll = ${settings.unlock}`);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {} };
+const panel = $('settings');
+$('gear').onclick = () => { $('original').checked = settings.original; $('unlock').checked = settings.unlock; panel.showModal(); };
+$('original').onchange = e => { settings.original = e.target.checked; save(); fit('ab_resize'); };
+$('unlock').onchange = e => { settings.unlock = e.target.checked; save(); applyUnlock(); };
+panel.onclose = () => canvas.focus();
+panel.onclick = e => { if (e.target === panel) panel.close(); };
+Module.onMenu = on => { $('gear').hidden = !on; };
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+run();
+})();
+</script>
+<script async src="engine.js" onerror="Module.onGameError('Could not start: engine.js did not load.')"></script>
+</body>
+</html>

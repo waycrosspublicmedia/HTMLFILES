@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head>
+<base href="https://cdn.jsdelivr.net/gh/waycrosspublicmedia/mobilegames@main/tinywings/">
+<script>
+  // Allow CDN sprites to be read back by Canvas and WebGL.
+  const imageSource = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+  Object.defineProperty(HTMLImageElement.prototype, 'src', {
+    ...imageSource,
+    set(value) {
+      if (new URL(value, document.baseURI).origin === 'https://cdn.jsdelivr.net') this.crossOrigin = 'anonymous';
+      imageSource.set.call(this, value);
+    }
+  });
+</script><meta charset="utf-8"><title>Tiny Wings</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="preload" as="image" href="load.webp?v=1798784364"><link rel="preload" as="image" href="blur.webp?v=1798784364"><link rel="preload" as="image" href="font.webp?v=1798784364">
+<style>html,body{margin:0;height:100%;background:#0d1a26;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:16px system-ui,sans-serif;color:#fff}
+#s{position:fixed;inset:0;margin:auto;overflow:hidden}#c,#ld{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0}#ld[hidden]{display:none}
+#n{position:absolute;padding:0;margin:0;border:0;background:none;color:transparent;caret-color:transparent;outline:0;font-size:16px;text-align:center;cursor:pointer}#n::selection{background:none}#n[hidden]{display:none}
+#t{position:absolute;left:8%;right:8%;top:40%;background:#2f6068;border:3px solid #fff;border-radius:18px;padding:16px;text-align:center}#t:empty{display:none}
+.al{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0006;z-index:5}.al>div{width:min(300px,80vw);background:#2f6068;border:3px solid #fff;border-radius:24px;padding:18px;text-align:center;box-shadow:0 6px 20px #0008}.al b{font-size:19px}.al p{margin:10px 0 0;white-space:pre-line}.al button{display:block;width:100%;margin-top:12px;font:inherit;font-weight:700;padding:11px;border:3px solid #fff;border-radius:22px;background:#c4482a;color:#fff}</style></head>
+<body><div id="s"><canvas id="c" tabindex="0"></canvas><input id="n" hidden maxlength="11" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Your name"><canvas id="ld" width="1440" height="960" role="progressbar" aria-label="Loading"></canvas><div id="t"></div></div><script id="parts">(()=>{const L={"assets.bin":["assets.bin",1169857,1,1,"080f6de2","application/octet-stream"],"game.wasm":["game.wasm",689668,1,1,"f5819f42","application/wasm"],"image.bin":["image.bin",2113536,1,1,"0e885777","application/octet-stream"]},F=window.fetch.bind(window),B=new URL('.',document.baseURI).href;
+const part=async(n,i,v)=>{for(let k=0;;k++)try{const r=await F(B+'d/'+n+'.'+i+'.bin?v='+v);if(!r.ok)throw Error('cannot load '+n+' part '+i);return new Uint8Array(await r.arrayBuffer())}catch(e){if(k>3)throw e;await new Promise(y=>setTimeout(y,500*(k+1)))}};
+window.fetch=(u,o)=>{const a=new URL(u&&u.url||u,document.baseURI).href.split(/[?#]/)[0],f=a.startsWith(B)&&L[decodeURI(a.slice(B.length))];if(!f)return F(u,o);
+const[n,size,gz,c,v,type]=f,get=i=>{const p=part(n,i,v);p.catch(()=>{});return p};
+const q=[get(1)];if(c>1)q.push(get(2));let i=0;let s=new ReadableStream({async pull(t){if(i==c)return t.close();const p=q[i];q[i]=null;if(++i+1<c)q.push(get(i+2));t.enqueue(await p)}},{highWaterMark:0});
+if(gz)s=s.pipeThrough(new DecompressionStream('gzip'));return Promise.resolve(new Response(s,{headers:{'content-type':type,'content-length':size}}))}})()</script>
+<script src="tw.js?v=1798784364"></script></body></html>

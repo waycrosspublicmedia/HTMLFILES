@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head>
+<base href="https://cdn.jsdelivr.net/gh/waycrosspublicmedia/mobilegames@main/dinerdash/"><meta charset="utf-8"><title>SpongeBob Diner Dash</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:16px system-ui,sans-serif;color:#fff}
+#s{position:fixed;inset:0;margin:auto;overflow:hidden}#c,#ld{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0}#ld[hidden]{display:none}
+#t{position:absolute;left:15%;right:15%;top:35%;background:#0a4a78;border:3px solid #ffe100;border-radius:14px;padding:16px;text-align:center;z-index:9}#t:empty{display:none}</style></head>
+<body><div id="s"><canvas id="c" tabindex="0"></canvas><canvas id="ld" width="1704" height="960" role="progressbar" aria-label="Loading"></canvas><div id="t"></div></div><script id="parts">(()=>{const L={"assets.bin":["assets.bin",19230316,0,2,"384e1340","application/octet-stream"],"game.wasm":["game.wasm",5296764,1,1,"a93fb859","application/wasm"],"image.bin":["image.bin",3985408,1,1,"ed6e97c6","application/octet-stream"]},F=window.fetch.bind(window),B=new URL('.',document.baseURI).href;
+const part=async(n,i,v)=>{for(let k=0;;k++)try{const r=await F(B+'d/'+n+'.'+i+'.bin?v='+v);if(!r.ok)throw Error('cannot load '+n+' part '+i);return new Uint8Array(await r.arrayBuffer())}catch(e){if(k>3)throw e;await new Promise(y=>setTimeout(y,500*(k+1)))}};
+window.fetch=(u,o)=>{const a=new URL(u&&u.url||u,document.baseURI).href.split(/[?#]/)[0],f=a.startsWith(B)&&L[decodeURI(a.slice(B.length))];if(!f)return F(u,o);
+const[n,size,gz,c,v,type]=f,get=i=>{const p=part(n,i,v);p.catch(()=>{});return p};
+const q=[get(1)];if(c>1)q.push(get(2));let i=0;let s=new ReadableStream({async pull(t){if(i==c)return t.close();const p=q[i];q[i]=null;if(++i+1<c)q.push(get(i+2));t.enqueue(await p)}},{highWaterMark:0});
+if(gz)s=s.pipeThrough(new DecompressionStream('gzip'));return Promise.resolve(new Response(s,{headers:{'content-type':type,'content-length':size}}))}})()</script>
+<script src="dd.js?v=e493bbc7"></script></body></html>
